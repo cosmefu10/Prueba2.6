@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PitchLab — Method Comparison</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e1a;--panel:#111827;--border:#1f2d45;
+  --accent:#00e5ff;--red:#ff6b6b;--green:#a8ff78;--orange:#ffb347;--purple:#c4b5fd;
+  --text:#e2e8f0;--muted:#64748b;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+header{padding:12px 24px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:rgba(10,14,26,.97);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+.logo{font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--accent);letter-spacing:-1px;}
+.logo span{color:var(--text);}
+.badge{font-family:'Space Mono',monospace;font-size:.52rem;background:var(--orange);color:#000;padding:2px 7px;border-radius:2px;letter-spacing:1px;font-weight:700;}
+.hright{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.68rem;color:var(--muted);font-family:'Space Mono',monospace;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);}
+.dot.on{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 1s infinite;}
+.dot.rec{background:var(--red);box-shadow:0 0 6px var(--red);animation:pulse .6s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+main{flex:1;padding:16px 22px;display:flex;flex-direction:column;gap:14px;max-width:1600px;margin:0 auto;width:100%;}
+
+/* CONTROLS */
+.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:13px 16px;}
+.btn{font-family:'Space Mono',monospace;font-size:.67rem;font-weight:700;padding:8px 15px;border:none;border-radius:4px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.bp{background:var(--accent);color:#000;}.bp:hover{background:#33ecff;}
+.bp:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.bd{background:var(--red);color:#fff;}.bd:hover{background:#ff8a8a;}
+.bd:disabled{opacity:.4;cursor:not-allowed;}
+.bg{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.bg:hover{border-color:var(--accent);color:var(--accent);}
+.bg:disabled{opacity:.4;cursor:not-allowed;}
+.upload{border:1.5px dashed var(--border);border-radius:4px;padding:8px 15px;display:flex;align-items:center;gap:7px;cursor:pointer;font-family:'Space Mono',monospace;font-size:.67rem;font-weight:700;color:var(--muted);transition:all .15s;}
+.upload:hover{border-color:var(--accent);color:var(--accent);}
+.upload input{display:none;}
+.sett{display:flex;align-items:center;gap:6px;font-size:.68rem;color:var(--muted);font-family:'Space Mono',monospace;margin-left:auto;}
+.sett label{white-space:nowrap;}
+.sett input[type=range]{-webkit-appearance:none;width:70px;height:3px;background:var(--border);border-radius:2px;outline:none;}
+.sett input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.sett span{min-width:44px;color:var(--accent);}
+
+/* PROGRESS */
+.pbar{width:100%;height:2px;background:var(--border);overflow:hidden;display:none;}
+.pfill{height:100%;background:var(--accent);width:0%;transition:width .08s;}
+
+/* GRID OF 4 CHARTS */
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:700px){.grid4{grid-template-columns:1fr;}}
+
+/* SINGLE CHART CARD */
+.mcard{background:var(--panel);border:2px solid var(--border);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s;}
+.mcard.selected{border-color:var(--accent);box-shadow:0 0 16px rgba(0,229,255,.18);}
+.mcard:hover{border-color:#2d4a6a;}
+.mhead{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.mnum{font-family:'Space Mono',monospace;font-size:.6rem;font-weight:700;background:var(--border);color:var(--text);padding:2px 8px;border-radius:3px;}
+.mname{font-family:'Space Mono',monospace;font-size:.72rem;font-weight:700;color:var(--text);}
+.mdesc{font-size:.72rem;color:var(--muted);margin-left:auto;max-width:200px;text-align:right;line-height:1.3;}
+.mchooser{margin-left:8px;}
+.chose-btn{font-family:'Space Mono',monospace;font-size:.6rem;font-weight:700;padding:4px 11px;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.chose-btn:hover{border-color:var(--accent);color:var(--accent);}
+.mcard.selected .chose-btn{background:var(--accent);color:#000;border-color:var(--accent);}
+
+/* CANVAS AREA */
+.cw{display:flex;min-height:220px;}
+.ya{width:46px;flex-shrink:0;position:relative;border-right:1px solid var(--border);background:rgba(0,0,0,.18);}
+.ya canvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+.ca{flex:1;position:relative;overflow-x:auto;overflow-y:hidden;}
+.ca::-webkit-scrollbar{height:6px;}
+.ca::-webkit-scrollbar-track{background:rgba(0,0,0,.2);}
+.ca::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.ca canvas{position:absolute;top:0;left:0;height:100%;}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.78rem;z-index:4;}
+.xs{height:22px;border-top:1px solid var(--border);margin-left:46px;background:rgba(0,0,0,.15);overflow-x:auto;}
+.xs::-webkit-scrollbar{height:0;}
+.xs canvas{display:block;height:100%;}
+.ws{height:50px;border-top:1px solid var(--border);margin-left:46px;background:rgba(0,0,0,.25);overflow-x:auto;}
+.ws::-webkit-scrollbar{height:0;}
+.ws canvas{display:block;height:100%;}
+
+/* STATS STRIP */
+.mstats{padding:8px 14px;border-top:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap;font-family:'Space Mono',monospace;font-size:.6rem;color:var(--muted);}
+.mstat-val{color:var(--accent);}
+
+/* WINNER BANNER */
+.winner-banner{display:none;background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.3);border-radius:7px;padding:14px 18px;font-family:'Space Mono',monospace;font-size:.72rem;color:var(--accent);align-items:center;gap:12px;}
+.winner-banner.show{display:flex;}
+.winner-banner a{color:var(--accent);font-weight:700;}
+
+/* TOOLTIP */
+#tt{position:fixed;background:rgba(10,14,26,.97);border:1px solid var(--accent);border-radius:4px;padding:6px 10px;font-family:'Space Mono',monospace;font-size:.65rem;color:var(--accent);pointer-events:none;display:none;z-index:999;white-space:nowrap;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Pitch<span>Lab</span></div>
+  <div class="badge">METHOD LAB</div>
+  <div class="hright">
+    <div class="dot" id="sdot"></div>
+    <span id="stxt">Load audio to compare methods</span>
+  </div>
+</header>
+
+<main>
+  <div class="controls">
+    <button class="btn bp" id="bRec">● RECORD</button>
+    <button class="btn bd" id="bStop" disabled>■ STOP</button>
+    <label class="upload"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Load audio<input type="file" id="fAudio" accept="audio/*"></label>
+    <button class="btn bg" id="bClear" disabled>CLEAR</button>
+    <div style="margin-left:auto;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+      <div class="sett"><label>F0 min:</label><input type="range" id="fMin" min="50" max="150" value="50" step="5"><span id="fMinV">50 Hz</span></div>
+      <div class="sett"><label>F0 max:</label><input type="range" id="fMax" min="200" max="400" value="300" step="10"><span id="fMaxV">300 Hz</span></div>
+    </div>
+  </div>
+
+  <div class="pbar" id="pb"><div class="pfill" id="pf"></div></div>
+
+  <div class="winner-banner" id="winnerBanner">
+    <span>✓ METHOD <span id="winnerNum">—</span> selected: <span id="winnerName">—</span></span>
+    <span style="color:var(--muted)">— use this method in</span>
+    <a href="pitchlab-v2.html">PitchLab →</a>
+  </div>
+
+  <div class="grid4">
+
+    <!-- METHOD 1: YIN (standard) -->
+    <div class="mcard" id="card1">
+      <div class="mhead">
+        <span class="mnum">01</span>
+        <span class="mname">YIN — Standard</span>
+        <span class="mdesc">Classic YIN algorithm. Same as Praat's default. Balanced accuracy vs octave errors.</span>
+        <div class="mchooser"><button class="chose-btn" onclick="selectMethod(1)">SELECT</button></div>
+      </div>
+      <div class="cw"><div class="ya"><canvas id="y1"></canvas></div><div class="ca" id="ca1"><canvas id="c1"></canvas><div class="empty" id="em1">Load audio to see results</div></div></div>
+      <div class="ws"><canvas id="w1"></canvas></div>
+      <div class="xs"><canvas id="x1"></canvas></div>
+      <div class="mstats" id="ms1"><span>—</span></div>
+    </div>
+
+    <!-- METHOD 2: YIN + aggressive smoothing -->
+    <div class="mcard" id="card2">
+      <div class="mhead">
+        <span class="mnum">02</span>
+        <span class="mname">YIN + Smoothing</span>
+        <span class="mdesc">YIN with heavy median filter (window 7) + octave correction. Fewer jumps, slightly less detail.</span>
+        <div class="mchooser"><button class="chose-btn" onclick="selectMethod(2)">SELECT</button></div>
+      </div>
+      <div class="cw"><div class="ya"><canvas id="y2"></canvas></div><div class="ca" id="ca2"><canvas id="c2"></canvas><div class="empty" id="em2">Load audio to see results</div></div></div>
+      <div class="ws"><canvas id="w2"></canvas></div>
+      <div class="xs"><canvas id="x2"></canvas></div>
+      <div class="mstats" id="ms2"><span>—</span></div>
+    </div>
+
+    <!-- METHOD 3: Autocorrelation (SHR-style) -->
+    <div class="mcard" id="card3">
+      <div class="mhead">
+        <span class="mnum">03</span>
+        <span class="mname">Autocorrelation</span>
+        <span class="mdesc">Pure autocorrelation peak picking. More stable in noisy conditions, may miss fine detail.</span>
+        <div class="mchooser"><button class="chose-btn" onclick="selectMethod(3)">SELECT</button></div>
+      </div>
+      <div class="cw"><div class="ya"><canvas id="y3"></canvas></div><div class="ca" id="ca3"><canvas id="c3"></canvas><div class="empty" id="em3">Load audio to see results</div></div></div>
+      <div class="ws"><canvas id="w3"></canvas></div>
+      <div class="xs"><canvas id="x3"></canvas></div>
+      <div class="mstats" id="ms3"><span>—</span></div>
+    </div>
+
+    <!-- METHOD 4: YIN + narrower frame + probabilistic voicing -->
+    <div class="mcard" id="card4">
+      <div class="mhead">
+        <span class="mnum">04</span>
+        <span class="mname">YIN Fine + Voiced Gate</span>
+        <span class="mdesc">Shorter frames (25ms) for better time resolution + stricter voiced/unvoiced gate. Less noise, more gaps.</span>
+        <div class="mchooser"><button class="chose-btn" onclick="selectMethod(4)">SELECT</button></div>
+      </div>
+      <div class="cw"><div class="ya"><canvas id="y4"></canvas></div><div class="ca" id="ca4"><canvas id="c4"></canvas><div class="empty" id="em4">Load audio to see results</div></div></div>
+      <div class="ws"><canvas id="w4"></canvas></div>
+      <div class="xs"><canvas id="x4"></canvas></div>
+      <div class="mstats" id="ms4"><span>—</span></div>
+    </div>
+
+  </div>
+</main>
+<div id="tt"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NOTE=[,'C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const SCROLL_THRESH=10,PX_PER_SEC=270;
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+const S={
+  wave:null,dur:0,sr:0,
+  results:[null,null,null,null],
+  isRec:false,mr:null,chunks:[],
+  selectedMethod:null,
+};
+
+// ── STATUS ──
+function status(t,m=''){$('stxt').textContent=t;$('sdot').className='dot'+(m==='on'?' on':m==='rec'?' rec':'');}
+
+// ── UTILS ──
+function avgArr(a){return a.length?a.reduce((s,v)=>s+v,0)/a.length:0;}
+function rms(buf){let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];return Math.sqrt(s/buf.length);}
+function freqToNote(f){const st=Math.round(12*Math.log2(f/440));return NOTE_NAMES[((st%12)+12)%12]+(Math.floor(st/12)+4);}
+
+// ── TRIM SILENCE ──
+function trimSilence(ch,sr){
+  const frameSz=Math.round(sr*0.02),pad=Math.round(sr*0.08);
+  const energies=[];
+  for(let i=0;i+frameSz<=ch.length;i+=frameSz){
+    let e=0;for(let j=0;j<frameSz;j++)e+=ch[i+j]*ch[i+j];
+    energies.push(Math.sqrt(e/frameSz));
+  }
+  if(!energies.length)return ch;
+  const sorted=[...energies].sort((a,b)=>a-b);
+  const floor=sorted[Math.floor(sorted.length*0.1)]||0;
+  const peak=sorted[sorted.length-1]||0.01;
+  const thr=Math.max(floor*3,peak*0.06,0.008);
+  let sF=0,eF=energies.length-1;
+  for(let k=0;k<energies.length;k++){if(energies[k]>thr){sF=k;break;}}
+  for(let k=energies.length-1;k>=0;k--){if(energies[k]>thr){eF=k;break;}}
+  const start=Math.max(0,sF*frameSz-pad),end=Math.min(ch.length,(eF+1)*frameSz+pad);
+  if(end<=start||end-start<sr*0.05)return ch;
+  return ch.slice(start,end);
+}
+
+// ════════════════════════════════════════════════
+// THE 4 PITCH DETECTION METHODS
+// ════════════════════════════════════════════════
+
+// ── M1: YIN standard (identical to main app) ──
+function yinStandard(buf,sr,fMin,fMax){
+  const minP=Math.floor(sr/fMax),maxP=Math.ceil(sr/fMin),n=buf.length;
+  const diff=new Float32Array(maxP+1);
+  for(let tau=minP;tau<=maxP;tau++){
+    let s=0,lim=Math.min(n-tau,2048);
+    for(let i=0;i<lim;i++){const d=buf[i]-buf[i+tau];s+=d*d;}
+    diff[tau]=s;
+  }
+  const cmnd=new Float32Array(maxP+1);cmnd[0]=1;let run=0;
+  for(let tau=1;tau<=maxP;tau++){run+=diff[tau];cmnd[tau]=run>0?diff[tau]*tau/run:1;}
+  let best=-1,bestV=Infinity;
+  for(let tau=minP;tau<=maxP-1;tau++){
+    if(cmnd[tau]<0.1&&cmnd[tau]<cmnd[tau-1]&&cmnd[tau]<cmnd[tau+1]){best=tau;break;}
+    if(cmnd[tau]<bestV){bestV=cmnd[tau];if(bestV<0.3)best=tau;}
+  }
+  if(best===-1||bestV>0.35)return null;
+  const x0=best>0?cmnd[best-1]:cmnd[best],x2=best<maxP?cmnd[best+1]:cmnd[best];
+  return sr/(best+(x2-x0)/(2*(2*cmnd[best]-x0-x2)+1e-10));
+}
+
+// ── M2: YIN with aggressive post-processing ──
+// Same detection but with heavier median filter (window 9) + stronger octave snap
+function yinSmoothed(buf,sr,fMin,fMax){
+  return yinStandard(buf,sr,fMin,fMax); // raw detection same; smoothing applied later per-series
+}
+
+function applyHeavySmooth(data){
+  if(data.length<3)return data;
+  const out=data.map(d=>({...d}));
+  // Octave snap pass (window 12, threshold 8st)
+  for(let i=0;i<out.length;i++){
+    if(!out[i].freq)continue;
+    const near=[];
+    for(let j=Math.max(0,i-12);j<=Math.min(out.length-1,i+12);j++)
+      if(out[j].freq)near.push(out[j].freq);
+    if(near.length<4)continue;
+    near.sort((a,b)=>a-b);
+    const med=near[Math.floor(near.length/2)];
+    const st=12*Math.log2(out[i].freq/med);
+    if(st<-9)out[i].freq*=2;else if(st>9)out[i].freq/=2;
+  }
+  // Heavy median filter (window 9)
+  const src=out.map(d=>d.freq);
+  for(let i=0;i<out.length;i++){
+    if(!src[i])continue;
+    const w=[];
+    for(let j=Math.max(0,i-4);j<=Math.min(out.length-1,i+4);j++)if(src[j])w.push(src[j]);
+    if(w.length>=5){w.sort((a,b)=>a-b);out[i].freq=w[Math.floor(w.length/2)];}
+  }
+  // Bridge gaps up to 3 frames
+  for(let i=1;i<out.length-1;i++){
+    if(out[i].freq)continue;
+    let k=i;while(k<out.length&&!out[k].freq)k++;
+    const gap=k-i;
+    if(gap<=3&&i>0&&k<out.length&&out[i-1].freq&&out[k].freq){
+      const a=out[i-1].freq,b=out[k].freq;
+      for(let g=0;g<gap;g++){const t=(g+1)/(gap+1);out[i+g]={...out[i+g],freq:a+(b-a)*t,voiced:true};}
+    }
+    i=k-1;
+  }
+  return out;
+}
+
+// ── M3: Pure autocorrelation (no YIN normalization) ──
+// Finds the lag with the highest normalized autocorrelation peak
+function autocorrPitch(buf,sr,fMin,fMax){
+  const minP=Math.floor(sr/fMax),maxP=Math.ceil(sr/fMin),n=buf.length;
+  // Normalize buffer
+  let sum=0;for(let i=0;i<n;i++)sum+=buf[i]*buf[i];
+  const norm=Math.sqrt(sum/n)||1;
+  const nb=new Float32Array(n);for(let i=0;i<n;i++)nb[i]=buf[i]/norm;
+  // Compute autocorrelation
+  const ac=new Float32Array(maxP+1);
+  for(let tau=minP;tau<=maxP;tau++){
+    let s=0;const lim=Math.min(n-tau,1024);
+    for(let i=0;i<lim;i++)s+=nb[i]*nb[i+tau];
+    ac[tau]=s/lim;
+  }
+  // Find first significant peak above 0.3
+  let best=-1,bestV=-Infinity;
+  for(let tau=minP;tau<=maxP-1;tau++){
+    if(ac[tau]>0.3&&ac[tau]>ac[tau-1]&&ac[tau]>ac[tau+1]){
+      if(ac[tau]>bestV){bestV=ac[tau];best=tau;}
+    }
+  }
+  if(best===-1||bestV<0.3)return null;
+  // Parabolic interpolation
+  const p0=ac[best-1]||ac[best],p2=ac[best+1]||ac[best];
+  const refined=best-(p2-p0)/(2*(2*ac[best]-p0-p2)+1e-10);
+  return sr/refined;
+}
+
+// ── M4: YIN with fine frames + stricter voicing threshold ──
+// Uses 25ms frames instead of 40ms → better time resolution
+// Stricter RMS threshold → less noise treated as voiced
+function yinFine(buf,sr,fMin,fMax){
+  return yinStandard(buf,sr,fMin,fMax);
+}
+
+// ════════════════════════════════════════════════
+// ANALYZE: run all 4 methods on the same audio
+// ════════════════════════════════════════════════
+function analyzeAll(audioBuffer){
+  const sr=audioBuffer.sampleRate;
+  let ch=audioBuffer.getChannelData(0);
+  ch=trimSilence(ch,sr);
+  S.wave=ch;S.sr=sr;S.dur=ch.length/sr;
+
+  const fMin=parseInt($('fMin').value),fMax=parseInt($('fMax').value);
+
+  // Method configs
+  const methods=[
+    {id:1, frameMs:40, hopMs:10, rmsThr:0.005, yinThr:0.35, detector:yinStandard, postProcess:null},
+    {id:2, frameMs:40, hopMs:10, rmsThr:0.005, yinThr:0.35, detector:yinSmoothed,  postProcess:applyHeavySmooth},
+    {id:3, frameMs:40, hopMs:10, rmsThr:0.008, yinThr:null,  detector:autocorrPitch, postProcess:null},
+    {id:4, frameMs:25, hopMs:5,  rmsThr:0.012, yinThr:0.30, detector:yinFine,     postProcess:null},
+  ];
+
+  const allData=methods.map(()=>[]);
+  const $pb=$('pb'), $pf=$('pf');
+  $pb.style.display='block';
+
+  // Process each method
+  let mIdx=0;
+  function nextMethod(){
+    if(mIdx>=methods.length){
+      $pb.style.display='none';$pf.style.width='0%';
+      // Apply post-processing
+      methods.forEach((m,i)=>{
+        S.results[i]= m.postProcess ? m.postProcess(allData[i]) : applyLightClean(allData[i]);
+      });
+      resizeAll();
+      methods.forEach((_,i)=>drawMethod(i+1));
+      updateAllStats();
+      status('DONE — Choose the method that looks best','on');
+      $('bClear').disabled=false;
+      [1,2,3,4].forEach(n=>$('em'+n).style.display='none');
+      return;
+    }
+    const m=methods[mIdx];
+    const fs=Math.round(sr*m.frameMs/1000), hs=Math.round(sr*m.hopMs/1000);
+    const total=Math.floor((ch.length-fs)/hs);
+    const data=allData[mIdx];
+    let fr=0;
+    function chunk(){
+      const end=Math.min(fr+200,total);
+      for(;fr<end;fr++){
+        const st=fr*hs,seg=ch.slice(st,st+fs);
+        const e=rms(seg);
+        const voiced=e>m.rmsThr;
+        const f=voiced?m.detector(seg,sr,fMin,fMax):null;
+        data.push({time:(st+fs/2)/sr,freq:f||null,voiced:f!==null});
+      }
+      $pf.style.width=((mIdx+fr/total)/methods.length*100)+'%';
+      if(fr<total){requestAnimationFrame(chunk);}
+      else{mIdx++;nextMethod();}
+    }
+    chunk();
+  }
+  status('ANALYZING — running 4 methods...','on');
+  nextMethod();
+}
+
+// Light cleanup applied to M1, M3, M4 (standard octave snap + median 5)
+function applyLightClean(data){
+  if(data.length<3)return data;
+  const out=data.map(d=>({...d}));
+  const win=8;
+  for(let i=0;i<out.length;i++){
+    if(!out[i].freq)continue;
+    const near=[];
+    for(let j=Math.max(0,i-win);j<=Math.min(out.length-1,i+win);j++)
+      if(out[j].freq)near.push(out[j].freq);
+    if(near.length<3)continue;
+    near.sort((a,b)=>a-b);
+    const med=near[Math.floor(near.length/2)];
+    const st=12*Math.log2(out[i].freq/med);
+    if(st<-9)out[i].freq*=2;else if(st>9)out[i].freq/=2;
+  }
+  const src=out.map(d=>d.freq);
+  for(let i=0;i<out.length;i++){
+    if(!src[i])continue;
+    const w=[];
+    for(let j=Math.max(0,i-2);j<=Math.min(out.length-1,i+2);j++)if(src[j])w.push(src[j]);
+    if(w.length>=3){w.sort((a,b)=>a-b);out[i].freq=w[Math.floor(w.length/2)];}
+  }
+  // Bridge gaps ≤2 frames
+  for(let i=1;i<out.length-1;i++){
+    if(out[i].freq)continue;
+    let k=i;while(k<out.length&&!out[k].freq)k++;
+    const gap=k-i;
+    if(gap<=2&&i>0&&k<out.length&&out[i-1].freq&&out[k].freq){
+      const a=out[i-1].freq,b=out[k].freq;
+      for(let g=0;g<gap;g++){const t=(g+1)/(gap+1);out[i+g]={...out[i+g],freq:a+(b-a)*t,voiced:true};}
+    }
+    i=k-1;
+  }
+  return out;
+}
+
+// ════════════════════════════════════════════════
+// DRAWING
+// ════════════════════════════════════════════════
+const COLORS=['#00e5ff','#a8ff78','#ffb347','#c4b5fd'];
+
+function fY(f,lo,hi,H){return H-((Math.log2(f)-Math.log2(lo))/(Math.log2(hi)-Math.log2(lo)))*H;}
+
+function vizWidth(caEl){
+  const base=caEl.clientWidth;
+  return S.dur>SCROLL_THRESH?Math.max(base,Math.round(S.dur*PX_PER_SEC)):base;
+}
+
+function resizeAll(){
+  for(let n=1;n<=4;n++){
+    const ca=$('ca'+n);if(!ca)continue;
+    const W=vizWidth(ca),H=ca.clientHeight||220;
+    const cv=$('c'+n);if(cv){cv.width=W;cv.height=H;cv.style.width=W+'px';}
+    const ya=$('y'+n);if(ya){ya.width=ya.parentElement.clientWidth;ya.height=H;}
+    const wv=$('w'+n);if(wv){wv.width=W;wv.height=wv.parentElement.clientHeight;wv.style.width=W+'px';}
+    const xv=$('x'+n);if(xv){xv.width=W;xv.height=xv.parentElement.clientHeight;xv.style.width=W+'px';}
+  }
+}
+window.addEventListener('resize',()=>setTimeout(()=>{resizeAll();for(let n=1;n<=4;n++)drawMethod(n);},60));
+
+function drawMethod(n){
+  const data=S.results[n-1];
+  const color=COLORS[n-1];
+  const dur=S.dur||1;
+  const c=$('c'+n);if(!c)return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height;
+  const lo=parseInt($('fMin').value),hi=parseInt($('fMax').value);
+
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+
+  // H grid
+  [100,150,200,250,300].forEach(f=>{
+    if(f<lo||f>hi)return;
+    const y=Math.round(fY(f,lo,hi,H))+.5;
+    ctx.strokeStyle='#1f2d45';ctx.lineWidth=.8;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  });
+  // V grid
+  const ts=dur>20?5:dur>10?2:dur>5?1:.5;
+  for(let t=0;t<=dur;t+=ts){
+    const x=Math.round(t/dur*W)+.5;
+    ctx.strokeStyle='#151f30';ctx.lineWidth=.5;
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+  }
+
+  if(!data||!data.length)return;
+  const voiced=data.filter(d=>d.freq);if(!voiced.length)return;
+
+  // Mean line
+  const m=avgArr(voiced.map(d=>d.freq));
+  const yM=fY(m,lo,hi,H);
+  ctx.save();ctx.strokeStyle='rgba(255,107,107,.3)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(0,yM);ctx.lineTo(W,yM);ctx.stroke();ctx.restore();
+
+  // Connecting line
+  const path=new Path2D();let inV=false;
+  data.forEach(d=>{
+    if(!d.freq){inV=false;return;}
+    const x=d.time/dur*W,y=fY(d.freq,lo,hi,H);
+    if(!inV){path.moveTo(x,y);inV=true;}else{path.lineTo(x,y);}
+  });
+  ctx.save();ctx.strokeStyle=color+'55';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.stroke(path);ctx.restore();
+
+  // Dots
+  const dr=Math.max(1.5,Math.min(3,W/Math.max(data.length,1)*1.2));
+  data.forEach(d=>{
+    if(!d.freq)return;
+    const x=d.time/dur*W,y=fY(d.freq,lo,hi,H);
+    ctx.beginPath();ctx.arc(x,y,dr,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  });
+
+  // Y axis
+  const ya=$('y'+n);if(ya){
+    const yctx=ya.getContext('2d'),YW=ya.width;
+    yctx.clearRect(0,0,YW,H);yctx.fillStyle='rgba(0,0,0,.18)';yctx.fillRect(0,0,YW,H);
+    yctx.font='500 8px Space Mono,monospace';yctx.fillStyle='#64748b';yctx.textAlign='right';
+    [75,100,150,200,250,300].forEach(f=>{
+      if(f<lo||f>hi)return;
+      const y=fY(f,lo,hi,H);
+      yctx.fillText(f,YW-5,y+3);
+      yctx.fillStyle='#1f2d45';yctx.fillRect(YW-3,y,3,1);yctx.fillStyle='#64748b';
+    });
+  }
+
+  // Waveform
+  const wv=$('w'+n);if(wv&&S.wave){
+    const wctx=wv.getContext('2d'),WW=wv.width,WH=wv.height;
+    wctx.clearRect(0,0,WW,WH);wctx.fillStyle='rgba(0,0,0,.25)';wctx.fillRect(0,0,WW,WH);
+    const step=Math.max(1,Math.floor(S.wave.length/WW)),mid=WH/2;
+    for(let x=0;x<WW;x++){
+      const i=Math.floor(x/WW*S.wave.length);let mx=0,mn=0;
+      for(let j=i;j<i+step&&j<S.wave.length;j++){if(S.wave[j]>mx)mx=S.wave[j];if(S.wave[j]<mn)mn=S.wave[j];}
+      wctx.fillStyle=color+'50';wctx.fillRect(x,mid-mx*(mid*.85),1,Math.max(1,(mx-mn)*(mid*.85)));
+    }
+  }
+
+  // X axis
+  const xv=$('x'+n);if(xv){
+    const xctx=xv.getContext('2d'),XW=xv.width,XH=xv.height;
+    xctx.clearRect(0,0,XW,XH);xctx.fillStyle='rgba(0,0,0,.15)';xctx.fillRect(0,0,XW,XH);
+    xctx.font='8px Space Mono,monospace';xctx.fillStyle='#64748b';xctx.textAlign='center';
+    for(let t=0;t<=dur;t+=ts){
+      const x=t/dur*XW;
+      xctx.fillStyle='#1f2d45';xctx.fillRect(x,0,1,5);
+      xctx.fillStyle='#64748b';xctx.fillText(t.toFixed(1)+'s',x,XH-3);
+    }
+  }
+}
+
+// ════════════════════════════════════════════════
+// STATS
+// ════════════════════════════════════════════════
+function updateAllStats(){
+  for(let n=1;n<=4;n++){
+    const data=S.results[n-1];if(!data)continue;
+    const voiced=data.filter(d=>d.freq);
+    if(!voiced.length){$('ms'+n).innerHTML='<span>No voiced frames detected</span>';continue;}
+    const freqs=voiced.map(d=>d.freq);
+    const mean=avgArr(freqs).toFixed(1);
+    const mn=Math.min(...freqs).toFixed(1),mx=Math.max(...freqs).toFixed(1);
+    const rng=(12*Math.log2(Math.max(...freqs)/Math.min(...freqs))).toFixed(1);
+    const vPct=(voiced.length/data.length*100).toFixed(0);
+    const gaps=data.filter(d=>!d.freq).length;
+    $('ms'+n).innerHTML=`
+      <span>Mean: <span class="mstat-val">${mean} Hz</span></span>
+      <span>Range: <span class="mstat-val">${rng} st</span></span>
+      <span>Voiced: <span class="mstat-val">${vPct}%</span></span>
+      <span>Gaps: <span class="mstat-val">${gaps}</span></span>
+      <span>Duration: <span class="mstat-val">${S.dur.toFixed(2)}s</span></span>
+    `;
+  }
+}
+
+// ════════════════════════════════════════════════
+// SELECT METHOD
+// ════════════════════════════════════════════════
+const METHOD_NAMES=['YIN Standard','YIN + Smoothing','Autocorrelation','YIN Fine + Voiced Gate'];
+function selectMethod(n){
+  S.selectedMethod=n;
+  [1,2,3,4].forEach(i=>$('card'+i).classList.toggle('selected',i===n));
+  const banner=$('winnerBanner');
+  banner.classList.add('show');
+  $('winnerNum').textContent=n;
+  $('winnerName').textContent=METHOD_NAMES[n-1];
+}
+
+// ════════════════════════════════════════════════
+// TOOLTIP
+// ════════════════════════════════════════════════
+for(let n=1;n<=4;n++){
+  (function(idx){
+    const cv=$('c'+idx);
+    cv.addEventListener('mousemove',e=>{
+      const data=S.results[idx-1];if(!data||!data.length)return;
+      const r=e.target.getBoundingClientRect();
+      const x=e.clientX-r.left+$('ca'+idx).scrollLeft;
+      const t=x/e.target.width*S.dur;
+      const nn=data.reduce((b,d)=>Math.abs(d.time-t)<Math.abs(b.time-t)?d:b);
+      const tt=$('tt');
+      if(nn.freq){
+        tt.style.display='block';tt.style.left=(e.clientX+12)+'px';tt.style.top=(e.clientY-8)+'px';
+        tt.textContent=`t=${nn.time.toFixed(3)}s  F0=${nn.freq.toFixed(1)}Hz  M${idx}`;
+      }else tt.style.display='none';
+    });
+    cv.addEventListener('mouseleave',()=>$('tt').style.display='none');
+  })(n);
+}
+
+// ════════════════════════════════════════════════
+// SYNC SCROLL across all 4 (ws + xs follow ca)
+// ════════════════════════════════════════════════
+for(let n=1;n<=4;n++){
+  (function(idx){
+    const ca=$('ca'+idx);
+    ca.addEventListener('scroll',()=>{
+      ['w','x'].forEach(p=>{const el=$(p+idx);if(el)el.parentElement.scrollLeft=ca.scrollLeft;});
+    });
+  })(n);
+}
+
+// ════════════════════════════════════════════════
+// FILE INPUT
+// ════════════════════════════════════════════════
+$('fAudio').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  $('bClear').disabled=true;
+  const buf=await file.arrayBuffer();
+  const ac=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+    const ab=await ac.decodeAudioData(buf);
+    analyzeAll(ab);
+  }catch{status('Format not supported','');}
+  e.target.value='';
+});
+
+// ════════════════════════════════════════════════
+// RECORD
+// ════════════════════════════════════════════════
+$('bRec').addEventListener('click',async()=>{
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    S.chunks=[];
+    const mr=new MediaRecorder(stream);S.mr=mr;
+    mr.ondataavailable=ev=>{if(ev.data.size>0)S.chunks.push(ev.data);};
+    mr.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(S.chunks,{type:'audio/webm'});
+      const buf=await blob.arrayBuffer();
+      const ac=new (window.AudioContext||window.webkitAudioContext)();
+      const ab=await ac.decodeAudioData(buf);
+      analyzeAll(ab);
+    };
+    mr.start(100);S.isRec=true;
+    $('bRec').disabled=true;$('bStop').disabled=false;
+    status('RECORDING...','rec');
+  }catch{status('No microphone access','');}
+});
+
+$('bStop').addEventListener('click',()=>{
+  if(S.mr&&S.isRec){
+    S.isRec=false;S.mr.stop();
+    $('bRec').disabled=false;$('bStop').disabled=true;
+    status('Processing...','on');
+  }
+});
+
+// ════════════════════════════════════════════════
+// CLEAR
+// ════════════════════════════════════════════════
+$('bClear').addEventListener('click',()=>{
+  S.wave=null;S.dur=0;S.results=[null,null,null,null];S.selectedMethod=null;
+  $('bClear').disabled=true;
+  [1,2,3,4].forEach(n=>{
+    $('em'+n).style.display='flex';
+    $('card'+n).classList.remove('selected');
+    $('ms'+n).innerHTML='<span>—</span>';
+    const cv=$('c'+n);if(cv){const ctx=cv.getContext('2d');ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,cv.width,cv.height);}
+  });
+  $('winnerBanner').classList.remove('show');
+  status('Load audio to compare methods','');
+});
+
+// SLIDERS
+$('fMin').addEventListener('input',function(){$('fMinV').textContent=this.value+' Hz';if(S.results[0])for(let n=1;n<=4;n++)drawMethod(n);});
+$('fMax').addEventListener('input',function(){$('fMaxV').textContent=this.value+' Hz';if(S.results[0])for(let n=1;n<=4;n++)drawMethod(n);});
+
+// INIT
+setTimeout(()=>{resizeAll();},100);
+</script>
+</body>
+</html>
